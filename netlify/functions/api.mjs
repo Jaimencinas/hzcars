@@ -120,12 +120,14 @@ async function cleanMov(input, base = {}) {
   if ("concepto" in input) m.concepto = str(input.concepto, 120);
   if ("importe" in input) m.importe = money(input.importe);
   if ("nota" in input) m.nota = str(input.nota, 1000);
-  if (str(input.vehiculoTexto, 80)) {
-    // vehículo escrito a mano (marca, modelo y matrícula): el id sale del texto para agrupar sus movimientos
-    const t = str(input.vehiculoTexto, 80);
-    const slug = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36);
-    m.vehiculoId = "t-" + (slug || "vehiculo");
-    m.vehiculoNombre = t;
+  const plate = str(input.matricula, 15).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (plate.length >= 4) {
+    // el vehículo se identifica SIEMPRE por la matrícula; el nombre es solo informativo
+    const pf = /^\d{4}[A-Z]{3}$/.test(plate) ? plate.slice(0, 4) + " " + plate.slice(4) : plate;
+    const nom = str(input.vehiculoTexto, 80);
+    m.vehiculoId = "m-" + plate.toLowerCase();
+    m.matricula = pf;
+    m.vehiculoNombre = nom ? `${nom} · ${pf}` : pf;
   } else if ("vehiculoId" in input) {
     m.vehiculoId = validId(input.vehiculoId) ? input.vehiculoId : "";
     m.vehiculoNombre = await vehName(m.vehiculoId, base.vehiculoNombre || "");

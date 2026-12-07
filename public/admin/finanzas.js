@@ -379,17 +379,21 @@ function askSale(id) {
 /* operación de coche: vehículo (texto libre + matrícula), tipo de operación (compra / arreglo / venta) e importes */
 const OPS = { compra: 'Compra', arreglo: 'Arreglo', venta: 'Venta' };
 function openOp(pre = {}) {
-  const live = {}; S.vehicles.forEach(v => { live[(`${v.marca} ${v.modelo}${v.anio ? ' ' + v.anio : ''}`).toLowerCase()] = v.id; });
-  const nombres = [...new Set(S.vehicles.map(v => `${v.marca} ${v.modelo}${v.anio ? ' ' + v.anio : ''}`).concat(S.fin.movs.map(x => x.vehiculoNombre).filter(Boolean)))];
+  const placas = {}; S.fin.movs.forEach(x => { if (x.matricula && !(x.matricula in placas)) placas[x.matricula] = (x.vehiculoNombre || '').split(' · ')[0]; });
   fsheet(`<div class="sh-h"><h2>Operación de coche</h2><button class="x" id="fx" aria-label="Cerrar">✕</button></div>
   <form class="sh-b" id="of" autocomplete="off">
-    <div><label class="f">Vehículo y matrícula *</label><input id="oveh" list="ovl" required maxlength="80" placeholder="Ej. Seat Ibiza 1234 ABC" value="${esc(pre.vehiculoNombre || '')}"><datalist id="ovl">${nombres.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div><label class="f">Matrícula *</label><input id="omat" list="oml" required maxlength="15" placeholder="Ej. 1234 ABC" style="text-transform:uppercase" value="${esc(pre.matricula || '')}"><datalist id="oml">${Object.keys(placas).map(n => `<option value="${esc(n)}">${esc(placas[n])}</option>`).join('')}</datalist>
+      <div class="hint" style="margin:6px 4px 0">Con la matrícula se agrupan todas las operaciones del mismo coche.</div></div>
+    <div><label class="f">Vehículo (marca y modelo)</label><input id="oveh" maxlength="80" placeholder="Ej. Seat Ibiza 2012" value="${esc(pre.vehiculoNombre || '')}"></div>
     <div><label class="f">¿Qué operación es? *</label><select id="otip" required><option value="">— Elige —</option><option value="compra">Compra</option><option value="arreglo">Arreglo</option><option value="venta">Venta</option></select></div>
     <div><label class="f">Fecha *</label><input type="date" id="ofec" required value="${ymd(new Date())}"></div>
     <div class="g2" id="ocampos"></div>
     <div><label class="f">Notas (opcional)</label><textarea id="onot" rows="4" maxlength="1000" placeholder="Escribe una línea por cada cosa. Pulsa Intro para bajar de línea."></textarea></div>
     <div class="tot" id="ores" style="margin:0 4px"></div>
   </form><div class="sh-f"><button class="btn ghost" id="ocan" type="button">Cancelar</button><button class="btn" id="osave" type="button">Guardar operación</button></div>`);
+  const norm = t => t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const fmtP = t => { const p = norm(t); return /^\d{4}[A-Z]{3}$/.test(p) ? p.slice(0, 4) + ' ' + p.slice(4) : p; };
+  $('omat').oninput = () => { const k = fmtP($('omat').value); if (placas[k] && !$('oveh').value) $('oveh').value = placas[k]; };
   const n = id => { const e = $(id); if (!e) return 0; const t = e.value.replace(/[\s.]/g, '').replace(',', '.'); return parseFloat(t) || 0; };
   const CAMPOS = { compra: [['ocom', 'Compra del coche (€)'], ['opie', 'Piezas y arreglos (€)']], arreglo: [['opie', 'Piezas y arreglos (€)']], venta: [['oven', 'Importe de venta (€)']] };
   const calc = () => { const t = $('otip').value; if (!t) { $('ores').innerHTML = ''; return; } const g = n('ocom') + n('opie'), v = n('oven'); $('ores').innerHTML = t === 'venta' ? `<span>Ingreso <b class="pos">${eur2(v)}</b></span>` : `<span>Gasto <b class="neg">${eur2(g)}</b></span>`; };
@@ -402,18 +406,17 @@ function openOp(pre = {}) {
   $('otip').onchange = campos;
   $('fx').onclick = $('ocan').onclick = fclose;
   $('osave').onclick = async () => {
-    const t = $('otip').value, veh = $('oveh').value.trim();
-    if (!veh) return toast('Escribe el vehículo y la matrícula', 1);
+    const t = $('otip').value, veh = $('oveh').value.trim(), mat = norm($('omat').value);
+    if (mat.length < 4) return toast('Escribe la matrícula del coche', 1);
     if (!t) return toast('Elige qué operación es', 1);
     if (!$('ofec').value) return toast('Falta la fecha', 1);
     const items = (t === 'compra' ? [['gasto', COMPRA, 'ocom'], ['gasto', 'Reparación / taller', 'opie']] : t === 'arreglo' ? [['gasto', 'Reparación / taller', 'opie']] : [['ingreso', VENTA, 'oven']]).filter(x => n(x[2]) > 0);
     if (!items.length) return toast('Pon al menos un importe', 1);
-    const id = live[veh.toLowerCase()];
-    const base = { fecha: $('ofec').value, nota: $('onot').value, ...(id ? { vehiculoId: id } : { vehiculoTexto: veh }) };
+    const base = { fecha: $('ofec').value, nota: $('onot').value, matricula: mat, vehiculoTexto: veh };
     $('osave').disabled = true; $('osave').textContent = 'Guardando…';
     try {
       for (const [tipo, categoria, f] of items) {
-        const o = await api('admin/movs', { method: 'POST', json: { ...base, tipo, categoria, importe: String(n(f)), concepto: `${OPS[t]} · ${veh}` } });
+        const o = await api('admin/movs', { method: 'POST', json: { ...base, tipo, categoria, importe: String(n(f)), concepto: `${OPS[t]} · ${veh || fmtP(mat)}` } });
         S.fin.movs = [o, ...S.fin.movs];
       }
       fclose(); render(); toast('Operación guardada');
