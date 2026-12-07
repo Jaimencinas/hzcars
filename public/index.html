@@ -236,6 +236,28 @@ footer li{margin-bottom:10px;font-size:15.5px}footer li a:hover{color:var(--cora
 .mi .price{font-size:38px}
 .mx{position:absolute;top:12px;right:12px;z-index:3;width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .hp{position:absolute!important;left:-9999px;opacity:0;height:0;width:0}
+
+/* flechas de fotos */
+.pn{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer;padding:0;transition:.15s}
+.pn:hover{background:#fff;transform:translateY(-50%) scale(1.08)}
+.pn.l{left:8px}.pn.r{right:8px}
+.pn svg{width:20px;height:20px;stroke-width:2.4}.pn.l svg{transform:rotate(90deg)}.pn.r svg{transform:rotate(-90deg)}
+.ph .pn{width:34px;height:34px}.ph .pn svg{width:17px;height:17px}
+.pc{position:absolute;right:10px;bottom:10px;z-index:4;background:rgba(0,0,0,.62);color:#fff;font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:999px}
+.gal .big{touch-action:pan-y}
+@media(max-width:800px){
+ .mo{padding:0;align-items:flex-end}
+ .mb{border-radius:24px 24px 0 0;max-height:94vh;max-height:94dvh}
+ .gal{padding:10px}
+ .gal .big{aspect-ratio:16/11;border-radius:16px}
+ .thumbs{margin-top:8px}.thumbs img{width:56px;height:42px;border-radius:8px}
+ .mi{padding:16px 18px 24px;gap:10px}
+ .mi h3{font-size:22px}.mi .price{font-size:30px}
+ .mi .desc{max-height:130px;font-size:15px}
+ .mi .btn{padding:12px 18px;font-size:16px}
+ .mx{top:12px;right:12px;width:38px;height:38px}
+ .pn{width:36px;height:36px}
+}
 </style>
 </head>
 <body>
@@ -435,6 +457,7 @@ const DEMO_DATA=[
 let VEH=[],LOADED=false,FAILED=false;
 const img=id=>'/api/img/'+id;
 
+const arrows=o=>o.fotos&&o.fotos.length>1?`<button type="button" class="pn l" data-nomodal data-dir="-1" aria-label="Foto anterior">${ico('chev')}</button><button type="button" class="pn r" data-nomodal data-dir="1" aria-label="Foto siguiente">${ico('chev')}</button>`:'';
 function card(o){
   const sold=o.estado==='vendido',moto=o.tipo==='moto';
   const title=`${esc(o.marca)} ${esc(o.modelo)}`;
@@ -448,7 +471,7 @@ function card(o){
   const spec=[o.anio||'',o.km?fmt(o.km)+' km':'',moto?'':o.combustible,moto?'':o.cambio].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   const msg=`Hola, me interesa el ${o.marca} ${o.modelo}${o.version?' '+o.version:''}${o.anio?' ('+o.anio+')':''} de ${fmt(o.precio)} €.`;
   const cta=sold?`<span class="btn sm off">Vendido</span>`:`<a class="btn sm" href="${wa(msg)}" data-nomodal>Me interesa <span class="ar">${ico('arrow')}</span></a>`;
-  return `<article class="card ${sold?'sold':''}" data-id="${esc(o.id)}"><div class="ph">${tag}${sold?'<div class="soldov"><span>VENDIDO</span></div>':''}${pic}</div>
+  return `<article class="card ${sold?'sold':''}" data-id="${esc(o.id)}"><div class="ph">${tag}${sold?'<div class="soldov"><span>VENDIDO</span></div>':''}${pic}${arrows(o)}</div>
   <div class="cb"><h3>${title}</h3><div class="ver">${esc(o.version||'')}</div><div class="spec">${spec}</div>
   <div class="row"><div class="price">${fmt(o.precio)} €</div>${cta}</div></div></article>`;
 }
@@ -493,7 +516,7 @@ function openModal(id){
   const spec=[o.anio||'',o.km?fmt(o.km)+' km':'',moto?'':o.combustible,moto?'':o.cambio].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   const fotos=o.fotos||[];
   $('mbody').innerHTML=`<button class="mx" id="mx" aria-label="Cerrar">✕</button>
-  <div class="gal"><div class="big" id="big">${fotos[0]?`<img src="${img(fotos[0])}" alt="${esc(o.marca)} ${esc(o.modelo)}">`:ico(moto?'moto':'car')}${sold?'<div class="soldov"><span>VENDIDO</span></div>':''}</div>
+  <div class="gal"><div class="big" id="big" data-i="0">${fotos[0]?`<img src="${img(fotos[0])}" alt="${esc(o.marca)} ${esc(o.modelo)}">`:ico(moto?'moto':'car')}${sold?'<div class="soldov"><span>VENDIDO</span></div>':''}${arrows(o)}${fotos.length>1?`<span class="pc" id="pc">1 / ${fotos.length}</span>`:''}</div>
     ${fotos.length>1?`<div class="thumbs">${fotos.map((f,i)=>`<img src="${img(f)}" data-i="${i}" class="${i?'':'on'}" alt="Foto ${i+1}" loading="lazy">`).join('')}</div>`:''}</div>
   <div class="mi"><div><h3>${esc(o.marca)} ${esc(o.modelo)}</h3><div class="ver">${esc(o.version||'')}</div></div>
     <div class="spec">${spec}</div><div class="price">${fmt(o.precio)} €</div>
@@ -502,15 +525,26 @@ function openModal(id){
     <a class="btn white" style="border:1.5px solid var(--line)" href="tel:+${PHONE}">Llamar al 643 233 020 <span class="ar" style="background:var(--bg)">${ico('phone')}</span></a>`}</div>`;
   $('mo').classList.add('open');document.body.style.overflow='hidden';
   $('mx').onclick=closeModal;
-  $('mbody').querySelectorAll('.thumbs img').forEach(t=>t.onclick=()=>{
-    $('big').querySelector('img').src=img(fotos[+t.dataset.i]);
-    $('mbody').querySelectorAll('.thumbs img').forEach(x=>x.classList.toggle('on',x===t));
-  });
+  $('mbody').querySelectorAll('.thumbs img').forEach(t=>t.onclick=()=>showPhoto(+t.dataset.i));
+  const bg=$('big');let x0=null;
+  bg.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+  bg.addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>40)stepPhoto(d<0?1:-1)});
 }
+function showPhoto(i){
+  const f=cur.fotos||[];if(!f.length)return;i=(i+f.length)%f.length;
+  const big=$('big');big.dataset.i=i;const im=big.querySelector('img');if(im)im.src=img(f[i]);
+  const pc=$('pc');if(pc)pc.textContent=(i+1)+' / '+f.length;
+  $('mbody').querySelectorAll('.thumbs img').forEach(x=>{const on=+x.dataset.i===i;x.classList.toggle('on',on);if(on)x.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
+}
+function stepPhoto(d){showPhoto(+($('big').dataset.i||0)+d)}
 function closeModal(){$('mo').classList.remove('open');document.body.style.overflow=''}
 $('mo').addEventListener('click',e=>{if(e.target===$('mo'))closeModal()});
-addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if($('mo').classList.contains('open')){if(e.key==='ArrowRight')stepPhoto(1);if(e.key==='ArrowLeft')stepPhoto(-1)}});
 document.addEventListener('click',e=>{
+  const pn=e.target.closest('.pn');
+  if(pn){e.stopPropagation();const d=+pn.dataset.dir,card=pn.closest('.card');
+    if(card){const o=VEH.find(v=>String(v.id)===card.dataset.id),f=o.fotos,ph=card.querySelector('.ph'),i=((+(ph.dataset.i||0)+d)%f.length+f.length)%f.length;ph.dataset.i=i;ph.querySelector('img').src=img(f[i])}
+    else stepPhoto(d);return}
   if(e.target.closest('[data-nomodal]'))return;
   const c=e.target.closest('.card[data-id]');if(c)openModal(c.dataset.id);
 });
