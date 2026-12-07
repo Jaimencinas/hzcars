@@ -73,11 +73,11 @@ nav a.l:hover,nav a.l.on{background:var(--bg);color:var(--red)}
  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/56px 56px,
  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/56px 56px}
 .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1fr;gap:20px;align-items:center;min-height:580px;padding-top:56px;padding-bottom:56px}
-.hero .wrap>div{max-width:620px}
-.heroimg{position:absolute;right:0;top:0;height:100%;width:64%;object-fit:cover;object-position:left center;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 32%);mask-image:linear-gradient(90deg,transparent 0,#000 32%)}
+.hero .wrap>div{max-width:540px}
+.heroimg{position:absolute;right:0;top:0;height:100%;width:min(62%,1000px);object-fit:cover;object-position:center;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.55) 24%,#000 48%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.55) 24%,#000 48%)}
 .pill{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--c700);background:rgba(255,255,255,.04);border-radius:999px;padding:9px 18px;font-size:15px;margin-bottom:26px}
 .pill b{color:#FFC107;letter-spacing:2px;font-weight:400}
-.hero h1{font-size:clamp(44px,6.4vw,82px);margin-bottom:28px}
+.hero h1{font-size:clamp(40px,4.7vw,68px);margin-bottom:28px;line-height:1.04}
 .hero h1 em{font-style:normal;color:var(--coral)}
 .checks{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:30px;color:#d4d4d4;font-size:16px}
 .checks span{display:inline-flex;gap:8px;align-items:center}.checks svg{color:var(--red)}
