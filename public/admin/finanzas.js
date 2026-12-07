@@ -57,8 +57,8 @@ function virtuales(from, to) {
     for (let i = 0; i < 1200; i++) {
       const c = ymd(new Date(y, m, Math.min(dd, lastDay(y, m))));
       if (c > to || (f.hasta && c > f.hasta)) break;
-      if (c >= from && c >= f.desde) out.push({ id: 'v-' + f.id + '-' + c, fecha: c, tipo: f.tipo, categoria: f.categoria, concepto: (f.concepto || f.categoria) + ' (fijo)', importe: f.importe, vehiculoId: '', fijo: true, fijoId: f.id });
-      if (f.frecuencia === 'anual') y++; else { m++; if (m > 11) { m = 0; y++; } }
+      if (c >= from && c >= f.desde) out.push({ id: 'v-' + f.id + '-' + c, fecha: c, tipo: f.tipo, categoria: f.categoria, concepto: (f.concepto || f.categoria) + ' (fijo)', importe: f.frecuencia === 'anual' ? Math.round(f.importe / 12 * 100) / 100 : f.importe, vehiculoId: '', fijo: true, fijoId: f.id });
+      m++; if (m > 11) { m = 0; y++; }
     }
   }
   return out;
@@ -288,9 +288,9 @@ function finFijos() {
   const mes = F.filter(f => f.tipo === 'gasto').reduce((t, f) => t + (f.frecuencia === 'anual' ? f.importe / 12 : f.importe), 0);
   const rows = F.map(f => `<article class="mv" data-id="${f.id}"><div class="d">${f.frecuencia === 'anual' ? 'Anual' : 'Mensual'}</div>
     <div class="t"><b>${esc(f.concepto || f.categoria)}</b><small>${esc(f.categoria)} · desde ${fdate(f.desde)}${f.hasta ? ' hasta ' + fdate(f.hasta) : ' · sin fecha de fin'}</small></div>
-    <div class="a ${f.tipo === 'ingreso' ? 'pos' : 'neg'}">${f.tipo === 'ingreso' ? '+' : '−'}${eur2(f.importe)}</div>
+    <div class="a ${f.tipo === 'ingreso' ? 'pos' : 'neg'}">${f.tipo === 'ingreso' ? '+' : '−'}${eur2(f.importe)}${f.frecuencia === 'anual' ? `<small style="display:block;font-size:12px;font-weight:400;color:var(--mut)">al año · ${eur2(f.importe / 12)}/mes</small>` : ''}</div>
     <div class="ac"><button class="btn sm ghost" data-a="edit">Editar</button><button class="btn sm danger" data-a="del">✕</button></div></article>`).join('');
-  return `<div class="bar"><p class="hint" style="max-width:520px">Apunta una vez los costes que se repiten (alquiler, seguros, autónomos, internet…) y se cargan solos cada mes o cada año en los resultados.</p><button class="btn sm" id="newfijo">+ Añadir coste fijo</button></div>
+  return `<div class="bar"><p class="hint" style="max-width:520px">Apunta una vez los costes que se repiten (alquiler, seguros, autónomos, internet…) y se cargan solos cada mes. Los anuales se reparten entre los 12 meses.</p><button class="btn sm" id="newfijo">+ Añadir coste fijo</button></div>
     <div class="tot"><span>Costes fijos al mes <b class="neg">${eur2(mes)}</b></span><span>Al año <b class="neg">${eur2(mes * 12)}</b></span></div>
     <div class="list">${rows || '<div class="empty"><b>Todavía no hay costes fijos</b>Por ejemplo: alquiler del local, cuota de autónomos, seguro, dominio y web…</div>'}</div>`;
 }
@@ -352,7 +352,7 @@ function openFijo({ edit }) {
     <div class="g2"><div><label class="f">Importe (€) *</label><input id="fimp" required inputmode="decimal" value="${f.importe ? String(f.importe).replace('.', ',') : ''}" placeholder="0,00"></div>
       <div><label class="f">Se repite</label><select id="ffre"><option value="mensual" ${f.frecuencia === 'mensual' ? 'selected' : ''}>Cada mes</option><option value="anual" ${f.frecuencia === 'anual' ? 'selected' : ''}>Cada año</option></select></div></div>
     <div class="g2"><div><label class="f">Desde *</label><input type="date" id="fdes" required value="${f.desde}"></div><div><label class="f">Hasta (opcional)</label><input type="date" id="fhas" value="${f.hasta || ''}"></div></div>
-    <div class="hint">Se cargará solo en cada mes (o año) a partir de la fecha de inicio, el mismo día.</div>
+    <div class="hint">Se carga solo cada mes a partir de la fecha de inicio. Si es anual, el importe se reparte entre los 12 meses (1.200 € al año = 100 € al mes).</div>
   </form><div class="sh-f"><button class="btn ghost" id="fcan" type="button">Cancelar</button><button class="btn" id="fsave" type="button">Guardar</button></div>`);
   const fill = () => { const l = st.tipo === 'ingreso' ? CAT.ingGen : CAT.gastoGen; const c = $('fcat').value || f.categoria; $('fcat').innerHTML = opts(l, l.includes(c) ? c : l[0]); }; fill();
   $('fseg').querySelectorAll('button').forEach(b => b.onclick = () => { st.tipo = b.dataset.t; $('fseg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('fcat').value = ''; fill(); });
