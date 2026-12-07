@@ -322,7 +322,7 @@ function openMov({ edit, pre = {}, title, skip }) {
     <div><label class="f">Categoría *</label><select id="mcat" required></select></div>
     <div class="g2"><div><label class="f">Fecha *</label><input type="date" id="mfecha" required value="${m.fecha}"></div><div><label class="f">Importe (€) *</label><input id="mimp" required inputmode="decimal" placeholder="0,00" value="${m.importe ? String(m.importe).replace('.', ',') : ''}"></div></div>
     <div><label class="f">Concepto (opcional)</label><input id="mcon" maxlength="120" value="${esc(m.concepto)}" placeholder="Ej. Cambio de embrague, taller Pepe"></div>
-    <div><label class="f">Nota (opcional)</label><input id="mnot" maxlength="300" value="${esc(m.nota)}"></div>
+    <div><label class="f">Nota (opcional)</label><textarea id="mnot" rows="3" maxlength="1000">${esc(m.nota)}</textarea></div>
   </form>
   <div class="sh-f">${skip ? '<button class="btn ghost" id="mskip" type="button">Ahora no</button>' : '<button class="btn ghost" id="mcan" type="button">Cancelar</button>'}<button class="btn" id="msave" type="button">Guardar</button></div>`);
   const fill = () => { const veh = !!$('mveh').value; const list = catsFor(st.tipo, veh); const cur = $('mcat').value || m.categoria; $('mcat').innerHTML = opts(list, list.includes(cur) ? cur : (pre.categoria && list.includes(pre.categoria) ? pre.categoria : list[0])); };
@@ -376,33 +376,44 @@ function askSale(id) {
   openMov({ pre: { tipo: 'ingreso', vehiculoId: id, categoria: VENTA, importe: v.precio, fecha: ymd(new Date()), concepto: `Venta ${v.marca} ${v.modelo}` }, title: 'Registrar la venta', skip: true });
 }
 
-/* operación de coche: vehículo + nombre de la operación + coste de piezas/arreglos + importe de venta, todo en una sola pantalla */
+/* operación de coche: vehículo (texto libre + matrícula), tipo de operación (compra / arreglo / venta) e importes */
+const OPS = { compra: 'Compra', arreglo: 'Arreglo', venta: 'Venta' };
 function openOp(pre = {}) {
-  const vl = S.vehicles.slice().sort((a, b) => (a.marca + a.modelo).localeCompare(b.marca + b.modelo));
+  const live = {}; S.vehicles.forEach(v => { live[(`${v.marca} ${v.modelo}${v.anio ? ' ' + v.anio : ''}`).toLowerCase()] = v.id; });
+  const nombres = [...new Set(S.vehicles.map(v => `${v.marca} ${v.modelo}${v.anio ? ' ' + v.anio : ''}`).concat(S.fin.movs.map(x => x.vehiculoNombre).filter(Boolean)))];
   fsheet(`<div class="sh-h"><h2>Operación de coche</h2><button class="x" id="fx" aria-label="Cerrar">✕</button></div>
   <form class="sh-b" id="of" autocomplete="off">
-    <div><label class="f">Vehículo *</label><select id="oveh" required><option value="">— Elige el coche —</option>${vl.map(v => `<option value="${v.id}" ${v.id === pre.vehiculoId ? 'selected' : ''}>${esc(v.marca)} ${esc(v.modelo)}${v.anio ? ' ' + v.anio : ''}${v.estado === 'vendido' ? ' (vendido)' : ''}</option>`).join('')}</select></div>
-    <div><label class="f">¿Qué operación es? *</label><input id="ocon" required maxlength="120" placeholder="Ej. Cambio de embrague y venta a Juan" value="${esc(pre.concepto || '')}"></div>
+    <div><label class="f">Vehículo y matrícula *</label><input id="oveh" list="ovl" required maxlength="80" placeholder="Ej. Seat Ibiza 1234 ABC" value="${esc(pre.vehiculoNombre || '')}"><datalist id="ovl">${nombres.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div><label class="f">¿Qué operación es? *</label><select id="otip" required><option value="">— Elige —</option><option value="compra">Compra</option><option value="arreglo">Arreglo</option><option value="venta">Venta</option></select></div>
     <div><label class="f">Fecha *</label><input type="date" id="ofec" required value="${ymd(new Date())}"></div>
-    <div class="hint" style="margin:0 4px">Rellena solo lo que tenga importe; lo demás déjalo vacío.</div>
-    <div class="g2"><div><label class="f">Compra del coche (€)</label><input id="ocom" inputmode="decimal" placeholder="0,00"></div><div><label class="f">Piezas y arreglos (€)</label><input id="opie" inputmode="decimal" placeholder="0,00"></div></div>
-    <div class="g2"><div><label class="f">Otros gastos (€)</label><input id="ootr" inputmode="decimal" placeholder="ITV, gestoría…"></div><div><label class="f">Importe de venta (€)</label><input id="oven" inputmode="decimal" placeholder="Lo que cobras"></div></div>
-    <div><label class="f">Nota (opcional)</label><input id="onot" maxlength="300"></div>
+    <div class="g2" id="ocampos"></div>
+    <div><label class="f">Notas (opcional)</label><textarea id="onot" rows="4" maxlength="1000" placeholder="Escribe una línea por cada cosa. Pulsa Intro para bajar de línea."></textarea></div>
     <div class="tot" id="ores" style="margin:0 4px"></div>
   </form><div class="sh-f"><button class="btn ghost" id="ocan" type="button">Cancelar</button><button class="btn" id="osave" type="button">Guardar operación</button></div>`);
-  const n = id => { const t = $(id).value.replace(/[\s.]/g, '').replace(',', '.'); return parseFloat(t) || 0; };
-  const calc = () => { const g = n('ocom') + n('opie') + n('ootr'), v = n('oven'); $('ores').innerHTML = (g || v) ? `<span>Gastos <b class="neg">${eur2(g)}</b></span><span>Venta <b class="pos">${eur2(v)}</b></span><span>Resultado <b class="${v - g >= 0 ? 'pos' : 'neg'}">${eur2(v - g)}</b></span>` : ''; };
-  ['ocom', 'opie', 'ootr', 'oven'].forEach(i => $(i).oninput = calc);
+  const n = id => { const e = $(id); if (!e) return 0; const t = e.value.replace(/[\s.]/g, '').replace(',', '.'); return parseFloat(t) || 0; };
+  const CAMPOS = { compra: [['ocom', 'Compra del coche (€)'], ['opie', 'Piezas y arreglos (€)']], arreglo: [['opie', 'Piezas y arreglos (€)']], venta: [['oven', 'Importe de venta (€)']] };
+  const calc = () => { const t = $('otip').value; if (!t) { $('ores').innerHTML = ''; return; } const g = n('ocom') + n('opie'), v = n('oven'); $('ores').innerHTML = t === 'venta' ? `<span>Ingreso <b class="pos">${eur2(v)}</b></span>` : `<span>Gasto <b class="neg">${eur2(g)}</b></span>`; };
+  const campos = () => {
+    const t = $('otip').value, c = CAMPOS[t] || [];
+    $('ocampos').innerHTML = c.map(([id, l]) => `<div><label class="f">${l} *</label><input id="${id}" inputmode="decimal" placeholder="0,00"></div>`).join('');
+    $('ocampos').style.gridTemplateColumns = c.length > 1 ? '' : '1fr';
+    c.forEach(([id]) => $(id).oninput = calc); calc();
+  };
+  $('otip').onchange = campos;
   $('fx').onclick = $('ocan').onclick = fclose;
   $('osave').onclick = async () => {
-    if (!$('of').reportValidity()) return;
-    const base = { vehiculoId: $('oveh').value, fecha: $('ofec').value, concepto: $('ocon').value, nota: $('onot').value };
-    const items = [['gasto', 'Compra del vehículo', 'ocom'], ['gasto', 'Reparación / taller', 'opie'], ['gasto', 'Otros del vehículo', 'ootr'], ['ingreso', 'Venta de vehículo', 'oven']].filter(x => n(x[2]) > 0);
+    const t = $('otip').value, veh = $('oveh').value.trim();
+    if (!veh) return toast('Escribe el vehículo y la matrícula', 1);
+    if (!t) return toast('Elige qué operación es', 1);
+    if (!$('ofec').value) return toast('Falta la fecha', 1);
+    const items = (t === 'compra' ? [['gasto', COMPRA, 'ocom'], ['gasto', 'Reparación / taller', 'opie']] : t === 'arreglo' ? [['gasto', 'Reparación / taller', 'opie']] : [['ingreso', VENTA, 'oven']]).filter(x => n(x[2]) > 0);
     if (!items.length) return toast('Pon al menos un importe', 1);
+    const id = live[veh.toLowerCase()];
+    const base = { fecha: $('ofec').value, nota: $('onot').value, ...(id ? { vehiculoId: id } : { vehiculoTexto: veh }) };
     $('osave').disabled = true; $('osave').textContent = 'Guardando…';
     try {
-      for (const [tipo, categoria, id] of items) {
-        const o = await api('admin/movs', { method: 'POST', json: { ...base, tipo, categoria, importe: String(n(id)) } });
+      for (const [tipo, categoria, f] of items) {
+        const o = await api('admin/movs', { method: 'POST', json: { ...base, tipo, categoria, importe: String(n(f)), concepto: `${OPS[t]} · ${veh}` } });
         S.fin.movs = [o, ...S.fin.movs];
       }
       fclose(); render(); toast('Operación guardada');

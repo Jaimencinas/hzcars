@@ -119,8 +119,14 @@ async function cleanMov(input, base = {}) {
   if ("categoria" in input) m.categoria = str(input.categoria, 60);
   if ("concepto" in input) m.concepto = str(input.concepto, 120);
   if ("importe" in input) m.importe = money(input.importe);
-  if ("nota" in input) m.nota = str(input.nota, 300);
-  if ("vehiculoId" in input) {
+  if ("nota" in input) m.nota = str(input.nota, 1000);
+  if (str(input.vehiculoTexto, 80)) {
+    // vehículo escrito a mano (marca, modelo y matrícula): el id sale del texto para agrupar sus movimientos
+    const t = str(input.vehiculoTexto, 80);
+    const slug = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36);
+    m.vehiculoId = "t-" + (slug || "vehiculo");
+    m.vehiculoNombre = t;
+  } else if ("vehiculoId" in input) {
     m.vehiculoId = validId(input.vehiculoId) ? input.vehiculoId : "";
     m.vehiculoNombre = await vehName(m.vehiculoId, base.vehiculoNombre || "");
   }
