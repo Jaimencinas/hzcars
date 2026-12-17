@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HZ CARS · Coches de segunda mano y ocasión en Sevilla</title>
-<meta name="description" content="HZ CARS: coches de segunda mano y ocasión de 2.000 a 5.000 € en Sevilla. Coches y motos.">
+<meta name="description" content="HZ CARS: coches de segunda mano y ocasión de 1.000 a 15.000 € en Sevilla. Coches y motos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@500;700&display=swap" rel="stylesheet">
@@ -81,6 +81,7 @@ nav a.l:hover,nav a.l.on{background:var(--bg);color:var(--red)}
 .hero h1 em{font-style:normal;color:var(--coral)}
 .checks{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:30px;color:#d4d4d4;font-size:16px}
 .checks span{display:inline-flex;gap:8px;align-items:center}.checks svg{color:var(--red)}
+@media(max-width:560px){.checks{flex-direction:column;gap:10px;margin-top:24px}}
 @media(max-width:900px){.hero{display:flex;flex-direction:column}.hero .wrap{min-height:0;padding-bottom:20px}.heroimg{position:relative;order:2;width:100%;height:auto;aspect-ratio:1059/887;max-height:340px;object-position:center;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 25%);mask-image:linear-gradient(180deg,transparent 0,#000 25%)}}
 
 /* strip */
@@ -308,7 +309,7 @@ footer li{margin-bottom:10px;font-size:15.5px}footer li a:hover{color:var(--cora
     <h1>Tu coche de ocasión <em>al mejor precio</em></h1>
     <a class="btn" href="#coches">Ver coches en venta <span class="ar"><svg class="i"><use href="#arrow"/></svg></span></a>
     <div class="checks">
-      <span><svg class="i"><use href="#check"/></svg>De 2.000 a 5.000 €</span>
+      <span><svg class="i"><use href="#check"/></svg>De 1.000 a 15.000 €</span>
       <span><svg class="i"><use href="#check"/></svg>Todas las marcas</span>
       <span><svg class="i"><use href="#check"/></svg>Garantía incluida</span>
     </div>
@@ -333,11 +334,11 @@ footer li{margin-bottom:10px;font-size:15.5px}footer li a:hover{color:var(--cora
 
 <!-- COCHES -->
 <section class="s" id="coches"><div class="wrap">
-  <div class="headrow"><div><div class="eyebrow">Stock disponible</div><h2 class="h2">Coches en venta</h2></div><p class="lead">Coches de ocasión de 2.000 a 5.000 €. Filtra y escríbenos por el que te guste.</p></div>
+  <div class="headrow"><div><div class="eyebrow">Stock disponible</div><h2 class="h2">Coches en venta</h2></div><p class="lead">Coches de ocasión de 1.000 a 15.000 €. Filtra y escríbenos por el que te guste.</p></div>
   <div class="filters">
     <div><label class="f" for="fm">Marca</label><select id="fm"><option value="">Todas</option></select></div>
     <div><label class="f" for="fc">Combustible</label><select id="fc"><option value="">Todos</option><option>Diésel</option><option>Gasolina</option><option>Híbrido</option></select></div>
-    <div><label class="f" for="fp">Precio máximo</label><select id="fp"><option value="">Cualquiera</option><option value="2500">Hasta 2.500 €</option><option value="3000">Hasta 3.000 €</option><option value="4000">Hasta 4.000 €</option><option value="5000">Hasta 5.000 €</option><option value="7500">Hasta 7.500 €</option></select></div>
+    <div><label class="f" for="fp">Precio máximo</label><select id="fp"><option value="">Cualquiera</option><option value="2000">Hasta 2.000 €</option><option value="3000">Hasta 3.000 €</option><option value="5000">Hasta 5.000 €</option><option value="7500">Hasta 7.500 €</option><option value="10000">Hasta 10.000 €</option><option value="15000">Hasta 15.000 €</option></select></div>
     <div><label class="f" for="fk">Kilómetros máx.</label><select id="fk"><option value="">Cualquiera</option><option value="100000">100.000 km</option><option value="150000">150.000 km</option><option value="200000">200.000 km</option></select></div>
     <div><label class="f" for="fo">Ordenar por</label><select id="fo"><option value="p">Precio: menor a mayor</option><option value="pd">Precio: mayor a menor</option><option value="y">Más recientes</option><option value="k">Menos km</option></select></div>
   </div>
